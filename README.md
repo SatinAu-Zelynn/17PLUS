@@ -8,6 +8,10 @@
 
 </div>
 
+<div align="center">
+  <img src="cover.png" width="100%">
+</div>
+
 ## 界面优化
 
 - 加入部分动画效果
