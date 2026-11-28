@@ -1,0 +1,173 @@
+<!--
+  Copyright 2026 缎金SatinAu
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>缎金账号登录回调 - 17PLUS</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    html {
+      color-scheme: light dark;
+      height: 100%;
+      background-color: light-dark(#f7f9fe, #121212);
+    }
+
+    body {
+      width: 100%;
+      max-height: none;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent !important;
+      overflow: hidden;
+    }
+
+    /* 与主站 style.css 完全一致的流光色块 */
+    .color-bg {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.32;
+      z-index: -1;
+      transition: none;
+      pointer-events: none;
+    }
+
+    .color-bg-1 {
+      width: 400px; height: 400px;
+      background: #00FFCC;
+      top: 60%; left: 40%;
+      animation: cbColor1Move 20s ease-in-out infinite alternate;
+    }
+    .color-bg-2 {
+      width: 400px; height: 400px;
+      background: #FFE92C;
+      top: 0%; left: 20%;
+      animation: cbColor2Move 20s ease-in-out infinite alternate;
+    }
+    .color-bg-3 {
+      width: 400px; height: 400px;
+      background: #5E447B;
+      top: 60%; left: 20%;
+      animation: cbColor3Move 20s ease-in-out infinite alternate;
+    }
+    .color-bg-4 {
+      width: 400px; height: 400px;
+      background: #FF9999;
+      top: 0%; left: 40%;
+      animation: cbColor4Move 20s ease-in-out infinite alternate;
+    }
+
+    @keyframes cbColor1Move {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-63%, 0%); }
+      50% { transform: translate(-63%, -83%); }
+      75% { transform: translate(0%, -83%); }
+      100% { transform: translate(0, 0); }
+    }
+    @keyframes cbColor2Move {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(63%, 0%); }
+      50% { transform: translate(63%, 83%); }
+      75% { transform: translate(0%, 83%); }
+      100% { transform: translate(0, 0); }
+    }
+    @keyframes cbColor3Move {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(0%, -83%); }
+      50% { transform: translate(63%, -83%); }
+      75% { transform: translate(63%, 0%); }
+      100% { transform: translate(0, 0); }
+    }
+    @keyframes cbColor4Move {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(0%, 83%); }
+      50% { transform: translate(-63%, 83%); }
+      75% { transform: translate(-63%, 0%); }
+      100% { transform: translate(0, 0); }
+    }
+
+    .callback-card {
+      width: 100%;
+      max-width: 340px;
+      padding: 28px 24px;
+      text-align: center;
+      background: light-dark(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1));
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid light-dark(rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.12));
+      border-radius: var(--border-radius-lg);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12), inset 0 0 20px rgba(255, 255, 255, 0.08);
+    }
+    .callback-avatar {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--primary-color);
+      margin-bottom: 12px;
+      display: none;
+    }
+    .callback-title {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .callback-desc {
+      margin: 0 0 18px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--word-sub-color);
+    }
+    .callback-close-btn {
+      display: none;
+      width: 100%;
+      padding: 9px 14px;
+      border: none;
+      border-radius: var(--border-radius-md);
+      background: var(--primary-color);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="color-bg color-bg-1"></div>
+  <div class="color-bg color-bg-2"></div>
+  <div class="color-bg color-bg-3"></div>
+  <div class="color-bg color-bg-4"></div>
+
+  <div class="callback-card">
+    <img id="cbAvatar" class="callback-avatar" alt="头像">
+    <h3 id="cbTitle" class="callback-title">正在验证缎金账号...</h3>
+    <p id="cbDesc" class="callback-desc">请稍候，正在通过 account.satinau.cn 同步您的用户信息</p>
+    <button type="button" id="cbCloseBtn" class="callback-close-btn">关闭此页面</button>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="auth-callback.js"></script>
+</body>
+</html>

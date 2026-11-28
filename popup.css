@@ -36,12 +36,19 @@
 
 body {
   width: 320px;
+  max-height: 580px;
   margin: 0;
   padding: 16px;
   background-color: light-dark(#f7f9fe, #121212);
   color: var(--word-color);
-  overflow-x: hidden;
+  overflow: hidden;
   position: relative;
+}
+
+.main-container {
+  display: flex;
+  flex-direction: column;
+  max-height: 548px;
 }
 
 /* 全局文字选中 */
@@ -105,6 +112,10 @@ body {
 /* ========== 头部 ========== */
 .header-card {
   margin-bottom: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
 }
 
 .title-wrap {
@@ -363,9 +374,27 @@ h4 {
   text-decoration: underline;
 }
 
+#page-feature.active {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+#panel-modify.active {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
 .student-list-container {
-  max-height: 200px;
+  flex: 1 1 auto;
+  min-height: 88px;
+  max-height: 175px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   margin-bottom: 10px;
   padding-right: 2px;
   display: flex;
@@ -641,12 +670,26 @@ textarea::-webkit-scrollbar-thumb {
 
 /* 已修改与已删除信息汇总区 */
 .diff-summary-container {
+  flex-shrink: 0;
+  max-height: 76px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   margin-top: 10px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   border-top: 1px dashed light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.12));
   padding-top: 8px;
+  padding-right: 2px;
+}
+
+.diff-summary-container::-webkit-scrollbar {
+  width: 4px;
+}
+
+.diff-summary-container::-webkit-scrollbar-thumb {
+  background-color: light-dark(rgba(0, 0, 0, 0.15), rgba(255, 255, 255, 0.2));
+  border-radius: 4px;
 }
 
 .diff-group-title {
@@ -702,4 +745,221 @@ textarea::-webkit-scrollbar-thumb {
 
 .diff-chip-mod:hover {
   background: rgba(255, 149, 0, 0.22);
+}
+
+/* ========== 顶部账号状态胶囊 ========== */
+.account-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 120px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.14));
+  background: light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.08));
+  -webkit-backdrop-filter: var(--filter-blur);
+  backdrop-filter: var(--filter-blur);
+  color: var(--word-color);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.account-pill:hover {
+  border-color: var(--primary-color);
+}
+
+.account-pill-avatar {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.account-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--word-sub-color);
+  flex-shrink: 0;
+}
+
+.account-pill-dot.online {
+  background: #34c759;
+}
+
+#headerAccountText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ========== 账号与远程同步页面 ========== */
+.account-card {
+  margin-bottom: 12px;
+}
+
+.account-guest-desc {
+  margin: 6px 0 14px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--word-sub-color);
+}
+
+.account-user-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.account-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--primary-color);
+  flex-shrink: 0;
+}
+
+.account-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-name-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.account-nickname {
+  font-size: 14px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-uid {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--primary-color);
+  background: rgba(0, 122, 255, 0.12);
+  padding: 1px 5px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.account-email {
+  font-size: 11px;
+  color: var(--word-sub-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-outline,
+.btn-danger-ghost {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: var(--border-radius-sm);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.2s ease, background 0.2s ease;
+}
+
+.btn-outline {
+  border: 1px solid light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.16));
+  background: light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.06));
+  color: var(--word-color);
+}
+
+.btn-outline:hover {
+  border-color: var(--primary-color);
+  color: var(--primary-color);
+}
+
+.btn-danger-ghost {
+  border: 1px solid rgba(255, 59, 48, 0.28);
+  background: rgba(255, 59, 48, 0.08);
+  color: #ff3b30;
+}
+
+.btn-danger-ghost:hover {
+  background: rgba(255, 59, 48, 0.16);
+}
+
+.sync-status-card {
+  padding: 10px 12px;
+  margin-bottom: 0;
+}
+
+.sync-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sync-status-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sync-badge {
+  display: inline-block;
+  width: fit-content;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.sync-badge-idle {
+  background: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1));
+  color: var(--word-sub-color);
+}
+
+.sync-badge-synced {
+  background: rgba(52, 199, 89, 0.14);
+  color: #34c759;
+}
+
+.sync-badge-syncing {
+  background: rgba(0, 122, 255, 0.14);
+  color: var(--primary-color);
+}
+
+.sync-badge-not_ready {
+  background: rgba(255, 149, 0, 0.14);
+  color: #ff9500;
+}
+
+.sync-badge-error {
+  background: rgba(255, 59, 48, 0.14);
+  color: #ff3b30;
+}
+
+.sync-time-text {
+  font-size: 10.5px;
+  color: var(--word-sub-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -132,17 +132,34 @@ chrome.storage.onChanged.addListener((changes, area) => {
     }
 });
 
+// 保存网页捕获的班级及学生名单，并在内容变化时通知后台同步至云端（供 WearOS 远程管理读取）
+function saveCapturedClasses(classes) {
+    if (!Array.isArray(classes) || classes.length === 0) return;
+    chrome.storage.local.get({ originalClasses: [] }, (items) => {
+        const prevSerialized = JSON.stringify(items.originalClasses || []);
+        const nextSerialized = JSON.stringify(classes);
+        if (prevSerialized === nextSerialized) return;
+
+        chrome.storage.local.set({ originalClasses: classes }, () => {
+            chrome.runtime.sendMessage({ type: 'PUSH_STATE', reason: 'classes_captured' }).catch(() => {});
+        });
+    });
+}
+
 // 监听并保存网页捕获的班级及学生名单
 window.addEventListener('message', (event) => {
     if (event.source !== window || !event.data) return;
     if (event.data.type === '17PLUS_CAPTURED_CLASSES' && Array.isArray(event.data.classes)) {
-        chrome.storage.local.set({ originalClasses: event.data.classes });
+        saveCapturedClasses(event.data.classes);
     }
 });
 
 try {
     const cachedClasses = localStorage.getItem('17PLUS_ORIGINAL_CLASSES');
     if (cachedClasses) {
-        chrome.storage.local.set({ originalClasses: JSON.parse(cachedClasses) });
+        saveCapturedClasses(JSON.parse(cachedClasses));
     }
 } catch (e) {}
+
+// 页面进入作业平台时触发一次轻量远端拉取，以便及时同步 WearOS 端的远程修改
+chrome.runtime.sendMessage({ type: 'PULL_IF_ENABLED' }).catch(() => {});

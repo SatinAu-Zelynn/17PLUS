@@ -82,13 +82,21 @@ function updateClassGlider() {
   }
 }
 
-// 切换二级主页面 (功能 / 界面)
+// 切换二级主页面 (功能 / 界面 / 账号)
 function setPage(page) {
   currentPage = page;
   const isFeature = page === 'feature';
-  
+  const isAccount = page === 'account';
+
   document.getElementById('page-feature').classList.toggle('active', isFeature);
-  document.getElementById('page-ui').classList.toggle('active', !isFeature);
+  document.getElementById('page-ui').classList.toggle('active', page === 'ui');
+  document.getElementById('page-account').classList.toggle('active', isAccount);
+
+  // 账号页所有操作均即时生效，隐藏底部保存按钮
+  const saveBtn = document.getElementById('save');
+  const saveTip = document.getElementById('saveTip');
+  if (saveBtn) saveBtn.style.display = isAccount ? 'none' : 'flex';
+  if (saveTip) saveTip.style.display = isAccount ? 'none' : 'block';
 
   const nav = document.getElementById('pageNavControl');
   nav.querySelectorAll('.segment-btn').forEach(btn => {
@@ -169,11 +177,13 @@ function saveOptions(isReset = false) {
     modifyConfig: allModifyConfigs,
     enableAnimation,
     enableBlur,
-    hideAiChat
+    hideAiChat,
+    localUpdatedAt: Date.now()
   };
 
   chrome.storage.local.set(config, () => {
     showToast(isReset ? '当前班级已重置为原名单' : '设置已保存');
+    chrome.runtime.sendMessage({ type: 'PUSH_STATE', reason: 'local_save' }).catch(() => {});
   });
 }
 
@@ -505,8 +515,129 @@ function computeModifyConfig() {
   return { add, del, rename };
 }
 
+function formatSyncTime(ts) {
+  if (!ts) return '尚未同步';
+  const d = new Date(ts);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `上次同步 ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+// 渲染顶部账号胶囊与账号页状态
+function renderAccountState(items) {
+  const CFG = window.PLUS_CONFIG || {};
+  const isLoggedIn = Boolean(items.authToken && items.authUser);
+  const user = items.authUser || null;
+  const remoteSyncEnabled = Boolean(items.remoteSyncEnabled);
+  const syncStatus = items.syncStatus || 'idle';
+  const syncError = items.syncError || '';
+  const lastSyncAt = items.lastSyncAt || 0;
+
+  // 顶部胶囊
+  const headerAvatar = document.getElementById('headerAccountAvatar');
+  const headerDot = document.getElementById('headerAccountDot');
+  const headerText = document.getElementById('headerAccountText');
+  if (isLoggedIn) {
+    headerAvatar.src = user.avatar || CFG.DEFAULT_AVATAR || 'https://satinau.cn/public/guest.png';
+    headerAvatar.style.display = 'block';
+    headerDot.style.display = remoteSyncEnabled ? 'block' : 'none';
+    headerDot.classList.toggle('online', remoteSyncEnabled && syncStatus === 'synced');
+    headerText.textContent = user.nickname || '已登录';
+  } else {
+    headerAvatar.style.display = 'none';
+    headerDot.style.display = 'block';
+    headerDot.classList.remove('online');
+    headerText.textContent = '未登录';
+  }
+
+  // 账号页视图切换
+  const guestView = document.getElementById('accountGuestView');
+  const loggedInView = document.getElementById('accountLoggedInView');
+  if (guestView) guestView.style.display = isLoggedIn ? 'none' : 'block';
+  if (loggedInView) loggedInView.style.display = isLoggedIn ? 'block' : 'none';
+
+  if (!isLoggedIn) return;
+
+  document.getElementById('accountAvatar').src = user.avatar || CFG.DEFAULT_AVATAR || 'https://satinau.cn/public/guest.png';
+  document.getElementById('accountNickname').textContent = user.nickname || '缎金用户';
+  document.getElementById('accountEmail').textContent = user.email || '';
+  document.getElementById('accountUid').textContent = user.id !== undefined ? `UID ${user.id}` : '';
+  document.getElementById('enableRemoteSync').checked = remoteSyncEnabled;
+
+  // 同步状态徽标
+  const badge = document.getElementById('syncStatusBadge');
+  const timeText = document.getElementById('lastSyncText');
+  const statusMap = {
+    idle: { label: remoteSyncEnabled ? '待同步' : '未开启', cls: 'sync-badge-idle' },
+    syncing: { label: '同步中...', cls: 'sync-badge-syncing' },
+    synced: { label: '已同步', cls: 'sync-badge-synced' },
+    not_ready: { label: '等待远程端上线', cls: 'sync-badge-not_ready' },
+    error: { label: '同步异常', cls: 'sync-badge-error' }
+  };
+  const info = statusMap[syncStatus] || statusMap.idle;
+  badge.textContent = info.label;
+  badge.className = `sync-badge ${info.cls}`;
+
+  if (!remoteSyncEnabled) {
+    timeText.textContent = '开启后自动与 WearOS 同步名单';
+  } else if (syncStatus === 'not_ready') {
+    timeText.textContent = syncError || '账号已接入，待远程同步接口上线';
+  } else if (syncStatus === 'error') {
+    timeText.textContent = syncError || '请检查网络后重试';
+  } else {
+    timeText.textContent = formatSyncTime(lastSyncAt);
+  }
+}
+
+// 绑定账号与远程同步相关按钮事件
+function bindAccountEvents() {
+  document.getElementById('headerAccountBtn').addEventListener('click', () => {
+    setPage('account');
+  });
+
+  document.getElementById('btnLogin').addEventListener('click', async () => {
+    await chrome.runtime.sendMessage({ type: 'START_LOGIN' });
+    window.close();
+  });
+
+  document.getElementById('btnRefreshUser').addEventListener('click', async () => {
+    showToast('正在刷新用户信息...');
+    const res = await chrome.runtime.sendMessage({ type: 'REFRESH_USER' });
+    if (res && res.ok) {
+      showToast('用户信息已更新');
+    } else {
+      showToast((res && res.error) || '刷新失败');
+    }
+  });
+
+  document.getElementById('btnLogout').addEventListener('click', async () => {
+    await chrome.runtime.sendMessage({ type: 'LOGOUT', syncCenter: false });
+    showToast('已退出缎金账号');
+  });
+
+  document.getElementById('enableRemoteSync').addEventListener('change', async (e) => {
+    const enabled = e.target.checked;
+    const res = await chrome.runtime.sendMessage({ type: 'SET_REMOTE_SYNC', enabled });
+    if (enabled && res && res.notReady) {
+      showToast('已开启，待远程同步接口上线后生效');
+    } else {
+      showToast(enabled ? '已开启 WearOS 远程管理' : '已关闭远程管理');
+    }
+  });
+
+  document.getElementById('btnSyncNow').addEventListener('click', async () => {
+    const res = await chrome.runtime.sendMessage({ type: 'SYNC_NOW' });
+    if (res && res.ok) {
+      showToast('同步完成');
+    } else if (res && res.notReady) {
+      showToast('远程同步接口尚未上线');
+    } else {
+      showToast((res && res.error) || '同步失败');
+    }
+  });
+}
+
 // 读取恢复设置
-function restoreOptions() {
+function restoreOptions(keepCurrentPage = false) {
   chrome.storage.local.get({
     enableCustom: false,
     mode: 'replace',
@@ -516,7 +647,13 @@ function restoreOptions() {
     modifyConfig: {},
     enableAnimation: true,
     enableBlur: true,
-    hideAiChat: true
+    hideAiChat: true,
+    authToken: null,
+    authUser: null,
+    remoteSyncEnabled: false,
+    syncStatus: 'idle',
+    syncError: '',
+    lastSyncAt: 0
   }, (items) => {
     document.getElementById('enableCustom').checked = items.enableCustom;
 
@@ -545,19 +682,33 @@ function restoreOptions() {
     visualStudents = rebuildVisualList(origList, cfg);
     renderVisualList();
 
+    // 渲染账号与远程同步状态
+    renderAccountState(items);
+
     // 恢复选中的页面与模式及滑块
     setTimeout(() => {
-      setPage('feature');
+      setPage(keepCurrentPage ? currentPage : 'feature');
       setMode(items.mode || 'replace');
       updateClassGlider();
     }, 50);
   });
 }
 
-
 document.addEventListener('DOMContentLoaded', () => {
   initSegmentedControl();
+  bindAccountEvents();
   restoreOptions();
+
+  // 打开弹窗时若已登录，静默刷新一次用户信息并尝试拉取远端更新
+  chrome.storage.local.get(['authToken', 'remoteSyncEnabled'], (items) => {
+    if (items.authToken) {
+      chrome.runtime.sendMessage({ type: 'REFRESH_USER' }).catch(() => {});
+      if (items.remoteSyncEnabled) {
+        chrome.runtime.sendMessage({ type: 'PULL_IF_ENABLED' }).catch(() => {});
+      }
+    }
+  });
+
   document.getElementById('save').addEventListener('click', () => saveOptions());
 
   // 所有 Toggle 开关变动时均即时保存
@@ -565,6 +716,19 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById(id).addEventListener('change', () => {
       saveOptions();
     });
+  });
+
+  // 监听后台同步或登录回调触发的 storage 变动，实时刷新界面
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local') return;
+    const accountKeys = ['authToken', 'authUser', 'remoteSyncEnabled', 'syncStatus', 'syncError', 'lastSyncAt'];
+    const rosterKeys = ['enableCustom', 'mode', 'customList', 'modifyConfig', 'originalClasses'];
+
+    if (rosterKeys.some((k) => Boolean(changes[k]))) {
+      restoreOptions(true);
+    } else if (accountKeys.some((k) => Boolean(changes[k]))) {
+      chrome.storage.local.get(accountKeys, renderAccountState);
+    }
   });
 
   // 网络字体加载完成后精准重校滑块尺寸

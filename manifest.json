@@ -1,12 +1,19 @@
 {
   "manifest_version": 3,
   "name": "17PLUS",
-  "version": "0.1.7",
+  "version": "0.2.0",
   "description": "闵智作业平台增强插件",
   "icons": { "128": "icon.png" },
   "permissions": [
-    "storage"
+    "storage",
+    "alarms"
   ],
+  "host_permissions": [
+    "https://account.satinau.cn/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
     "default_popup": "popup.html",
     "default_title": "17PLUS 设置"
@@ -26,6 +33,15 @@
     {
       "resources": ["hook.js"],
       "matches": ["<all_urls>"]
+    },
+    {
+      "resources": [
+        "auth-callback.html",
+        "auth-callback.js",
+        "config.js",
+        "popup.css"
+      ],
+      "matches": ["https://account.satinau.cn/*"]
     }
   ]
 }

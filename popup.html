@@ -36,6 +36,11 @@
                 <h3>17PLUS</h3>
                 <a href="https://satinau.cn/" target="_blank" rel="noopener noreferrer" class="author-link">by SatinAu</a>
             </div>
+            <button type="button" id="headerAccountBtn" class="account-pill" title="管理缎金账号与远程同步">
+                <img id="headerAccountAvatar" class="account-pill-avatar" alt="" style="display: none;">
+                <span id="headerAccountDot" class="account-pill-dot"></span>
+                <span id="headerAccountText">未登录</span>
+            </button>
         </div>
 
         <!-- 主导航分段选择器 -->
@@ -43,6 +48,7 @@
             <div class="segment-glider"></div>
             <button type="button" class="segment-btn active" data-page="feature">功能</button>
             <button type="button" class="segment-btn" data-page="ui">界面</button>
+            <button type="button" class="segment-btn" data-page="account">账号</button>
         </div>
 
         <!-- 功能二级页面 -->
@@ -150,18 +156,78 @@
             </div>
         </div>
 
+        <!-- 账号与远程管理二级页面 -->
+        <div id="page-account" class="page-view">
+            <!-- 未登录视图 -->
+            <div id="accountGuestView" class="glass-panel active account-card">
+                <div class="panel-header">
+                    <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <h4>缎金账号</h4>
+                </div>
+                <p class="account-guest-desc">登录缎金账号后，可开启远程管理名单功能，通过 WearOS 手表实时切换与修改班级名单。</p>
+                <button type="button" id="btnLogin" class="btn-save">
+                    <span>使用缎金账号登录</span>
+                </button>
+            </div>
+
+            <!-- 已登录视图 -->
+            <div id="accountLoggedInView" style="display: none;">
+                <div class="glass-panel active account-card">
+                    <div class="account-user-row">
+                        <img id="accountAvatar" class="account-avatar" src="https://satinau.cn/public/guest.png" alt="头像">
+                        <div class="account-meta">
+                            <div class="account-name-line">
+                                <span id="accountNickname" class="account-nickname">缎金用户</span>
+                                <span id="accountUid" class="account-uid"></span>
+                            </div>
+                            <span id="accountEmail" class="account-email"></span>
+                        </div>
+                    </div>
+                    <div class="account-actions">
+                        <button type="button" id="btnRefreshUser" class="btn-outline">刷新信息</button>
+                        <a href="https://account.satinau.cn/" target="_blank" rel="noopener noreferrer" class="btn-outline">账号中心</a>
+                        <button type="button" id="btnLogout" class="btn-danger-ghost">退出</button>
+                    </div>
+                </div>
+
+                <!-- WearOS 远程管理名单开关 -->
+                <div class="setting-item">
+                    <div class="setting-label">
+                        <span class="label-title">远程管理名单 (WearOS)</span>
+                        <span class="label-desc">允许手表端远程开关与编辑班级名单</span>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="enableRemoteSync">
+                        <span class="switch-slider"></span>
+                    </label>
+                </div>
+
+                <!-- 同步状态卡片 -->
+                <div class="glass-panel active sync-status-card">
+                    <div class="sync-status-row">
+                        <div class="sync-status-info">
+                            <span id="syncStatusBadge" class="sync-badge sync-badge-idle">未开启</span>
+                            <span id="lastSyncText" class="sync-time-text">开启后自动同步班级名单</span>
+                        </div>
+                        <button type="button" id="btnSyncNow" class="btn-text">立即同步</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- 底部保存区 -->
         <button id="save" class="btn-save">
             <span>保存并应用</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
         </button>
 
-        <div class="tip-box">保存后刷新页面生效</div>
+        <div id="saveTip" class="tip-box">保存后刷新页面生效</div>
     </div>
 
     <!-- SatinAu iOS 风格 Toast -->
     <div id="toast" class="toast"></div>
 
+    <script src="config.js"></script>
     <script src="popup.js"></script>
 </body>
 </html>

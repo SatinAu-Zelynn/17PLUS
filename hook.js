@@ -39,25 +39,24 @@
     };
 
     originalXHR.prototype.send = function(body) {
-        const config = getConfig();
-        if (config && config.enabled) {
-            this.addEventListener('readystatechange', function() {
-                if (this.readyState === 4) {
-                    processResponse(this, config);
-                }
-            });
-        }
+        this.addEventListener('readystatechange', function() {
+            if (this.readyState === 4) {
+                const config = getConfig();
+                processResponse(this, config);
+            }
+        });
         return originalSend.apply(this, arguments);
     };
 
     function processResponse(xhr, config) {
-        const url = xhr._url;
-        
+        const url = xhr._url || '';
+
         // 班级配置接口 (queryConfigData)
         if (url.includes('queryConfigData.vpage')) {
             try {
                 const json = JSON.parse(xhr.responseText);
                 if (json.data && json.data.classList) {
+                    // 无论是否启用名单修改，均捕获原始班级与学生名单供本地增删改与 WearOS 远程管理使用
                     const capturedClasses = json.data.classList.map(cls => {
                         const rawStudents = (cls.studentList || []).map(s => {
                             const numStr = String(s.studentNumber || '').slice(-2);
@@ -76,31 +75,33 @@
                     });
                     notifyOriginalClasses(capturedClasses);
 
-                    json.data.classList.forEach(cls => {
-                        // 字段映射：该接口使用 stuName, stuId, studentNumber
-                        const adapter = {
-                            nameField: 'stuName',
-                            idField: 'stuId',
-                            createItem: (name, idx, stuNo) => {
-                                const noStr = stuNo !== undefined ? String(stuNo).padStart(2, '0') : String(idx + 1).padStart(2, '0');
-                                return {
-                                    stuId: 880000000 + idx,
-                                    studentNumber: "2025" + noStr,
-                                    stuName: name
-                                };
-                            }
-                        };
-                        
-                        cls.studentList = applyListLogic(cls.studentList, config, adapter, cls.classId);
-                        cls.allHaveStuNumber = 1;
-                    });
-                    overrideResponse(xhr, json);
+                    if (config && config.enabled) {
+                        json.data.classList.forEach(cls => {
+                            // 字段映射：该接口使用 stuName, stuId, studentNumber
+                            const adapter = {
+                                nameField: 'stuName',
+                                idField: 'stuId',
+                                createItem: (name, idx, stuNo) => {
+                                    const noStr = stuNo !== undefined ? String(stuNo).padStart(2, '0') : String(idx + 1).padStart(2, '0');
+                                    return {
+                                        stuId: 880000000 + idx,
+                                        studentNumber: "2025" + noStr,
+                                        stuName: name
+                                    };
+                                }
+                            };
+
+                            cls.studentList = applyListLogic(cls.studentList, config, adapter, cls.classId);
+                            cls.allHaveStuNumber = 1;
+                        });
+                        overrideResponse(xhr, json);
+                    }
                 }
             } catch (e) { console.error('[17PLUS] Config patch error', e); }
         }
 
         // 奖励接口 (queryTodayMultiClassReward)
-        else if (url.includes('queryTodayMultiClassReward.vpage')) {
+        else if (config && config.enabled && url.includes('queryTodayMultiClassReward.vpage')) {
             try {
                 const json = JSON.parse(xhr.responseText);
                 if (json.data && Array.isArray(json.data)) {
