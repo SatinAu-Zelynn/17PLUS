@@ -22,6 +22,24 @@ let currentClassId = null;
 let allModifyConfigs = {};
 let visualStudents = [];
 let maxOriginalStudentNo = 0;
+let lastSelfSaveAt = 0;
+let autoSaveTimer = null;
+
+function scheduleAutoSave(delay = 150) {
+  if (autoSaveTimer) clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => {
+    autoSaveTimer = null;
+    saveOptions({ silent: true });
+  }, delay);
+}
+
+function flushAutoSave() {
+  if (autoSaveTimer) {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = null;
+    saveOptions({ silent: true });
+  }
+}
 
 // 解析原名单项的姓名和学号
 function getStudentInfo(item, fallbackIdx) {
@@ -92,12 +110,6 @@ function setPage(page) {
   document.getElementById('page-ui').classList.toggle('active', page === 'ui');
   document.getElementById('page-account').classList.toggle('active', isAccount);
 
-  // 账号页所有操作均即时生效，隐藏底部保存按钮
-  const saveBtn = document.getElementById('save');
-  const saveTip = document.getElementById('saveTip');
-  if (saveBtn) saveBtn.style.display = isAccount ? 'none' : 'flex';
-  if (saveTip) saveTip.style.display = isAccount ? 'none' : 'block';
-
   const nav = document.getElementById('pageNavControl');
   nav.querySelectorAll('.segment-btn').forEach(btn => {
     const active = btn.dataset.page === page;
@@ -145,10 +157,14 @@ function initSegmentedControl() {
     btn.addEventListener('click', () => setPage(btn.dataset.page));
   });
 
-  // 模式切换
+  // 模式切换（点击即实时生效并同步）
   const modeControl = document.getElementById('modeControl');
   modeControl.querySelectorAll('.segment-btn').forEach(btn => {
-    btn.addEventListener('click', () => setMode(btn.dataset.value));
+    btn.addEventListener('click', () => {
+      if (currentMode === btn.dataset.value) return;
+      setMode(btn.dataset.value);
+      saveOptions({ silent: true });
+    });
   });
 
   // 多班级横向滚轮滚动支持
@@ -163,10 +179,13 @@ function initSegmentedControl() {
   }
 }
 
-// 保存设置
-function saveOptions(isReset = false) {
+// 实时保存并同步设置
+function saveOptions(options = {}) {
+  const isReset = typeof options === 'boolean' ? options : Boolean(options.isReset);
+  const silent = typeof options === 'object' && options !== null ? Boolean(options.silent) : false;
+
   const enableCustom = document.getElementById('enableCustom').checked;
-  
+
   // 界面设置
   const enableAnimation = document.getElementById('enableAnimation').checked;
   const enableBlur = document.getElementById('enableBlur').checked;
@@ -181,6 +200,9 @@ function saveOptions(isReset = false) {
     allModifyConfigs[currentClassId] = computeModifyConfig();
   }
 
+  const now = Date.now();
+  lastSelfSaveAt = now;
+
   const config = {
     enableCustom,
     mode: currentMode,
@@ -189,12 +211,20 @@ function saveOptions(isReset = false) {
     enableAnimation,
     enableBlur,
     hideAiChat,
-    localUpdatedAt: Date.now()
+    localUpdatedAt: now
   };
 
   chrome.storage.local.set(config, () => {
-    showToast(isReset ? '当前班级已重置为原名单' : '设置已保存');
-    chrome.runtime.sendMessage({ type: 'PUSH_STATE', reason: 'local_save' }).catch(() => {});
+    if (isReset) {
+      showToast('当前班级已重置为原名单');
+    } else if (!silent) {
+      showToast('已实时生效');
+    }
+    chrome.runtime.sendMessage({
+      type: 'APPLY_LOCAL_SETTINGS',
+      reason: 'local_save',
+      settings: config
+    }).catch(() => {});
   });
 }
 
@@ -329,6 +359,7 @@ function addStudentItem() {
 
   input.value = '';
   renderVisualList();
+  saveOptions({ silent: true });
 
   const container = document.getElementById('studentListContainer');
   if (container) {
@@ -368,6 +399,7 @@ function renderDiffSummary() {
         if (target) {
           target.currentName = oldName;
           renderVisualList();
+          saveOptions({ silent: true });
         }
       });
       modList.appendChild(chip);
@@ -399,6 +431,7 @@ function renderDiffSummary() {
         });
         visualStudents.sort((a, b) => a.studentNo - b.studentNo);
         renderVisualList();
+        saveOptions({ silent: true });
       });
       delList.appendChild(chip);
     });
@@ -442,6 +475,13 @@ function renderVisualList() {
     input.value = stu.currentName;
     input.maxLength = 20;
 
+    input.addEventListener('input', () => {
+      const val = input.value.trim();
+      if (!val) return;
+      stu.currentName = val;
+      scheduleAutoSave(150);
+    });
+
     input.addEventListener('change', () => {
       const val = input.value.trim();
       if (!val) {
@@ -449,6 +489,11 @@ function renderVisualList() {
       } else {
         stu.currentName = val;
         renderVisualList();
+        if (autoSaveTimer) {
+          clearTimeout(autoSaveTimer);
+          autoSaveTimer = null;
+        }
+        saveOptions({ silent: true });
       }
     });
 
@@ -479,6 +524,7 @@ function renderVisualList() {
     delBtn.addEventListener('click', () => {
       visualStudents = visualStudents.filter(item => item.id !== stu.id);
       renderVisualList();
+      saveOptions({ silent: true });
     });
 
     row.appendChild(delBtn);
@@ -533,22 +579,12 @@ function computeModifyConfig() {
   return { add, del, rename };
 }
 
-function formatSyncTime(ts) {
-  if (!ts) return '尚未同步';
-  const d = new Date(ts);
-  const pad = (n) => String(n).padStart(2, '0');
-  return `上次同步 ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-}
-
 // 渲染顶部账号胶囊与账号页状态
 function renderAccountState(items) {
   const CFG = window.PLUS_CONFIG || {};
   const isLoggedIn = Boolean(items.authToken && items.authUser);
   const user = items.authUser || null;
   const remoteSyncEnabled = Boolean(items.remoteSyncEnabled);
-  const syncStatus = items.syncStatus || 'idle';
-  const syncError = items.syncError || '';
-  const lastSyncAt = items.lastSyncAt || 0;
 
   // 顶部胶囊
   const headerAvatar = document.getElementById('headerAccountAvatar');
@@ -557,8 +593,8 @@ function renderAccountState(items) {
   if (isLoggedIn) {
     headerAvatar.src = user.avatar || CFG.DEFAULT_AVATAR || 'https://satinau.cn/public/guest.png';
     headerAvatar.style.display = 'block';
-    headerDot.style.display = remoteSyncEnabled ? 'block' : 'none';
-    headerDot.classList.toggle('online', remoteSyncEnabled && syncStatus === 'synced');
+    headerDot.style.display = 'none';
+    headerDot.classList.remove('online');
     headerText.textContent = user.nickname || '已登录';
   } else {
     headerAvatar.style.display = 'none';
@@ -580,30 +616,6 @@ function renderAccountState(items) {
   document.getElementById('accountEmail').textContent = user.email || '';
   document.getElementById('accountUid').textContent = user.id !== undefined ? `UID ${user.id}` : '';
   document.getElementById('enableRemoteSync').checked = remoteSyncEnabled;
-
-  // 同步状态徽标
-  const badge = document.getElementById('syncStatusBadge');
-  const timeText = document.getElementById('lastSyncText');
-  const statusMap = {
-    idle: { label: remoteSyncEnabled ? '待同步' : '未开启', cls: 'sync-badge-idle' },
-    syncing: { label: '同步中...', cls: 'sync-badge-syncing' },
-    synced: { label: '已同步', cls: 'sync-badge-synced' },
-    not_ready: { label: '等待远程端上线', cls: 'sync-badge-not_ready' },
-    error: { label: '同步异常', cls: 'sync-badge-error' }
-  };
-  const info = statusMap[syncStatus] || statusMap.idle;
-  badge.textContent = info.label;
-  badge.className = `sync-badge ${info.cls}`;
-
-  if (!remoteSyncEnabled) {
-    timeText.textContent = '开启后自动与 WearOS 同步名单';
-  } else if (syncStatus === 'not_ready') {
-    timeText.textContent = syncError || '账号已接入，待远程同步接口上线';
-  } else if (syncStatus === 'error') {
-    timeText.textContent = syncError || '请检查网络后重试';
-  } else {
-    timeText.textContent = formatSyncTime(lastSyncAt);
-  }
 }
 
 // 绑定账号与远程同步相关按钮事件
@@ -642,16 +654,6 @@ function bindAccountEvents() {
     }
   });
 
-  document.getElementById('btnSyncNow').addEventListener('click', async () => {
-    const res = await chrome.runtime.sendMessage({ type: 'SYNC_NOW' });
-    if (res && res.ok) {
-      showToast('同步完成');
-    } else if (res && res.notReady) {
-      showToast('远程同步接口尚未上线');
-    } else {
-      showToast((res && res.error) || '同步失败');
-    }
-  });
 }
 
 // 读取恢复设置
@@ -713,6 +715,11 @@ function restoreOptions(keepCurrentPage = false) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  // 弹窗打开期间保持与 background 的实时同步长连接
+  try {
+    chrome.runtime.connect({ name: '17plus-realtime' });
+  } catch {}
+
   initSegmentedControl();
   bindAccountEvents();
   restoreOptions();
@@ -727,20 +734,36 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  document.getElementById('save').addEventListener('click', () => saveOptions());
+  // 完全替换名单输入实时防抖保存，失焦或关闭弹窗时立即落盘
+  const customListEl = document.getElementById('customList');
+  if (customListEl) {
+    customListEl.addEventListener('input', () => scheduleAutoSave(150));
+    customListEl.addEventListener('blur', flushAutoSave);
+  }
+  window.addEventListener('pagehide', flushAutoSave);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) flushAutoSave();
+  });
 
-  // 所有 Toggle 开关变动时均即时保存
+  // 所有功能与界面 Toggle 开关变动时均即时静默保存并实时生效
   ['enableCustom', 'enableAnimation', 'enableBlur', 'hideAiChat'].forEach(id => {
     document.getElementById(id).addEventListener('change', () => {
-      saveOptions();
+      saveOptions({ silent: true });
     });
   });
 
-  // 监听后台同步或登录回调触发的 storage 变动，实时刷新界面
+  // 监听后台同步或登录回调触发的 storage 变动，实时刷新界面（跳过本窗口刚触发的自保存避免输入光标跳动）
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
-    const accountKeys = ['authToken', 'authUser', 'remoteSyncEnabled', 'syncStatus', 'syncError', 'lastSyncAt'];
-    const rosterKeys = ['enableCustom', 'mode', 'customList', 'modifyConfig', 'originalClasses'];
+    const isSelfSave = Boolean(
+      changes.localUpdatedAt &&
+      changes.localUpdatedAt.newValue === lastSelfSaveAt &&
+      !changes.originalClasses
+    );
+    if (isSelfSave) return;
+
+    const accountKeys = ['authToken', 'authUser', 'remoteSyncEnabled'];
+    const rosterKeys = ['enableCustom', 'mode', 'customList', 'modifyConfig', 'originalClasses', 'enableAnimation', 'enableBlur', 'hideAiChat'];
 
     if (rosterKeys.some((k) => Boolean(changes[k]))) {
       restoreOptions(true);

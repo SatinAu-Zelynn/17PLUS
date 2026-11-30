@@ -391,7 +391,7 @@ h4 {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  margin-bottom: 10px;
+  margin-bottom: 0;
 }
 
 #panel-modify.active::-webkit-scrollbar {
@@ -406,7 +406,7 @@ h4 {
 .student-list-container {
   flex: 0 0 auto;
   min-height: 112px;
-  max-height: 152px;
+  max-height: 196px;
   overflow-y: auto;
   margin-bottom: 8px;
   padding-right: 2px;
@@ -591,9 +591,9 @@ textarea::-webkit-scrollbar-thumb {
 
 /* ========== 保存按钮 ========== */
 .btn-save {
+  flex-shrink: 0;
   width: 100%;
   display: flex;
-  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -626,8 +626,7 @@ textarea::-webkit-scrollbar-thumb {
 }
 
 .tip-box {
-  flex-shrink: 0;
-  margin-top: 6px;
+  margin-top: 10px;
   font-size: 11px;
   color: var(--word-sub-color);
   text-align: center;
@@ -915,65 +914,4 @@ textarea::-webkit-scrollbar-thumb {
 
 .btn-danger-ghost:hover {
   background: rgba(255, 59, 48, 0.16);
-}
-
-.sync-status-card {
-  padding: 10px 12px;
-  margin-bottom: 0;
-}
-
-.sync-status-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.sync-status-info {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.sync-badge {
-  display: inline-block;
-  width: fit-content;
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 1px 6px;
-  border-radius: 999px;
-}
-
-.sync-badge-idle {
-  background: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.1));
-  color: var(--word-sub-color);
-}
-
-.sync-badge-synced {
-  background: rgba(52, 199, 89, 0.14);
-  color: #34c759;
-}
-
-.sync-badge-syncing {
-  background: rgba(0, 122, 255, 0.14);
-  color: var(--primary-color);
-}
-
-.sync-badge-not_ready {
-  background: rgba(255, 149, 0, 0.14);
-  color: #ff9500;
-}
-
-.sync-badge-error {
-  background: rgba(255, 59, 48, 0.14);
-  color: #ff3b30;
-}
-
-.sync-time-text {
-  font-size: 10.5px;
-  color: var(--word-sub-color);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

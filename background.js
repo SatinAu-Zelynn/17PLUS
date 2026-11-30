@@ -19,6 +19,19 @@ importScripts('config.js');
 const CFG = self.PLUS_CONFIG;
 let isSyncing = false;
 
+// 活跃网页/弹窗长连接集合：存在连接时开启低延迟长轮询，无活跃页时自动休眠回退至 alarms
+const realtimePorts = new Set();
+let realtimeLoopRunning = false;
+let realtimeAbortController = null;
+
+function broadcastApplySettings(settings) {
+  for (const port of realtimePorts) {
+    try {
+      port.postMessage({ type: 'APPLY_SETTINGS', settings: settings || null });
+    } catch {}
+  }
+}
+
 function decodeToken(token) {
   if (!token) return null;
   try {
@@ -32,6 +45,7 @@ function decodeToken(token) {
 }
 
 async function clearAuthState() {
+  stopRealtimeLoop();
   await chrome.storage.local.remove(['authToken', 'authUser', 'authState']);
   await chrome.storage.local.set({
     syncStatus: 'idle',
@@ -60,7 +74,11 @@ async function ensureSyncAlarm() {
         periodInMinutes: CFG.SYNC_PERIOD_MINUTES
       });
     }
+    if (realtimePorts.size > 0) {
+      startRealtimeLoop();
+    }
   } else {
+    stopRealtimeLoop();
     await chrome.alarms.clear(CFG.SYNC_ALARM_NAME);
   }
 }
@@ -131,8 +149,8 @@ async function setSyncMeta(syncStatus, syncError = '', extra = {}) {
   });
 }
 
-// 从云端拉取 WearOS 等远程端下发的最新名单配置
-async function pullRemoteState({ force = false } = {}) {
+// 从云端拉取 WearOS 等远程端下发的最新名单配置与定向点名目标
+async function pullRemoteState({ force = false, wait = false, signal = undefined } = {}) {
   const token = await getValidToken();
   const { remoteSyncEnabled = false, localUpdatedAt = 0 } = await chrome.storage.local.get([
     'remoteSyncEnabled',
@@ -148,10 +166,14 @@ async function pullRemoteState({ force = false } = {}) {
     if (localUpdatedAt > 0) {
       url.searchParams.set('since', String(localUpdatedAt));
     }
+    if (wait) {
+      url.searchParams.set('wait', '1');
+    }
 
     const res = await fetch(url.href, {
       method: 'GET',
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}` },
+      signal
     });
 
     if (res.status === 401) {
@@ -179,7 +201,8 @@ async function pullRemoteState({ force = false } = {}) {
     }
 
     const remoteUpdatedAt = Number(data.updatedAt) || 0;
-    if (remoteUpdatedAt > localUpdatedAt) {
+    const latestLocal = (await chrome.storage.local.get(['localUpdatedAt'])).localUpdatedAt || 0;
+    if (remoteUpdatedAt > latestLocal) {
       const patch = {
         localUpdatedAt: remoteUpdatedAt,
         lastSyncAt: Date.now(),
@@ -192,20 +215,27 @@ async function pullRemoteState({ force = false } = {}) {
       if (data.modifyConfig && typeof data.modifyConfig === 'object') {
         patch.modifyConfig = data.modifyConfig;
       }
+      if ('nextRollCall' in data) {
+        patch.nextRollCall = data.nextRollCall || null;
+      }
       await chrome.storage.local.set(patch);
+      broadcastApplySettings(patch);
       return { ok: true, changed: true, applied: true, remoteUpdatedAt };
     }
 
     await setSyncMeta('synced', '', { lastSyncAt: Date.now() });
     return { ok: true, changed: false, remoteUpdatedAt };
   } catch (err) {
+    if (err && err.name === 'AbortError') {
+      return { ok: false, aborted: true };
+    }
     const msg = err.message || '网络异常';
     await setSyncMeta('error', msg);
     return { ok: false, error: msg };
   }
 }
 
-// 将本机名单配置与捕获到的原始班级名单推送至云端，供 WearOS 远程管理读取
+// 将本机名单配置与捕获到的原始班级名单推送至云端（不覆盖手表端设置的 nextRollCall）
 async function pushRemoteState({ force = false } = {}) {
   const token = await getValidToken();
   const items = await chrome.storage.local.get({
@@ -270,6 +300,48 @@ async function pushRemoteState({ force = false } = {}) {
   }
 }
 
+// 网页端单次定向点名命中并消费后，主动清空云端 nextRollCall，实时回传手表端
+async function clearRemoteNextRollCall() {
+  await chrome.storage.local.set({ nextRollCall: null });
+
+  const token = await getValidToken();
+  const { remoteSyncEnabled = false } = await chrome.storage.local.get(['remoteSyncEnabled']);
+  if (!token || !remoteSyncEnabled) {
+    return { ok: true, skipped: true };
+  }
+
+  try {
+    const res = await fetch(CFG.API_REMOTE_STATE, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        clearNextRollCall: true,
+        source: 'extension'
+      })
+    });
+    if (res.status === 401) {
+      await clearAuthState();
+      return { ok: false, error: '登录已过期，请重新登录' };
+    }
+    if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      if (data.updatedAt) {
+        await setSyncMeta('synced', '', {
+          localUpdatedAt: Number(data.updatedAt),
+          lastSyncAt: Date.now()
+        });
+      }
+      return { ok: true };
+    }
+    return { ok: false, error: `清空点名目标失败 (${res.status})` };
+  } catch (err) {
+    return { ok: false, error: err.message || '网络异常' };
+  }
+}
+
 // 执行一次完整双向同步：先拉取远端判断版本，若本地较新则推送
 async function syncNow() {
   if (isSyncing) return { ok: false, busy: true };
@@ -294,6 +366,66 @@ async function syncNow() {
   }
 }
 
+// 长轮询实时同步循环：有作业页面或弹窗打开时保持 <1s 级响应
+function stopRealtimeLoop() {
+  realtimeLoopRunning = false;
+  if (realtimeAbortController) {
+    try { realtimeAbortController.abort(); } catch {}
+    realtimeAbortController = null;
+  }
+}
+
+async function startRealtimeLoop() {
+  if (realtimeLoopRunning) return;
+  const token = await getValidToken();
+  const { remoteSyncEnabled = false } = await chrome.storage.local.get(['remoteSyncEnabled']);
+  if (!token || !remoteSyncEnabled || realtimePorts.size === 0) return;
+
+  realtimeLoopRunning = true;
+  try {
+    while (realtimeLoopRunning && realtimePorts.size > 0) {
+      const currentToken = await getValidToken();
+      const { remoteSyncEnabled: enabled = false } = await chrome.storage.local.get(['remoteSyncEnabled']);
+      if (!currentToken || !enabled) break;
+
+      realtimeAbortController = new AbortController();
+      const res = await pullRemoteState({
+        wait: true,
+        signal: realtimeAbortController.signal
+      });
+      realtimeAbortController = null;
+
+      if (!realtimeLoopRunning || realtimePorts.size === 0) break;
+      if (res.notReady || res.aborted) break;
+      if (!res.ok) {
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+    }
+  } finally {
+    realtimeLoopRunning = false;
+    realtimeAbortController = null;
+  }
+}
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== '17plus-realtime') return;
+  realtimePorts.add(port);
+  startRealtimeLoop();
+
+  port.onMessage.addListener((msg) => {
+    if (msg && msg.type === 'PING') {
+      startRealtimeLoop();
+    }
+  });
+
+  port.onDisconnect.addListener(() => {
+    realtimePorts.delete(port);
+    if (realtimePorts.size === 0) {
+      stopRealtimeLoop();
+    }
+  });
+});
+
 chrome.runtime.onInstalled.addListener(() => {
   ensureSyncAlarm();
 });
@@ -304,7 +436,9 @@ chrome.runtime.onStartup.addListener(() => {
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === CFG.SYNC_ALARM_NAME) {
-    pullRemoteState();
+    if (!realtimeLoopRunning) {
+      pullRemoteState();
+    }
   }
 });
 
@@ -337,10 +471,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
       case 'SYNC_NOW':
         return syncNow();
+      case 'APPLY_LOCAL_SETTINGS':
+        broadcastApplySettings(message.settings || null);
+        return pushRemoteState();
       case 'PUSH_STATE':
         return pushRemoteState();
       case 'PULL_IF_ENABLED':
         return pullRemoteState();
+      case 'CLEAR_NEXT_ROLLCALL':
+        return clearRemoteNextRollCall();
       default:
         return { ok: false, error: 'Unknown message type' };
     }
