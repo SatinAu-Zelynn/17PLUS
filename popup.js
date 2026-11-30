@@ -64,7 +64,7 @@ function showToast(msg) {
 // 精确更新指定分段控制器的滑块位置
 function updateGlider(controlEl, activeBtn) {
   const glider = controlEl.querySelector('.segment-glider');
-  if (glider && activeBtn) {
+  if (glider && activeBtn && activeBtn.offsetWidth > 0) {
     glider.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
     glider.style.width = `${activeBtn.offsetWidth}px`;
   }
@@ -150,6 +150,17 @@ function initSegmentedControl() {
   modeControl.querySelectorAll('.segment-btn').forEach(btn => {
     btn.addEventListener('click', () => setMode(btn.dataset.value));
   });
+
+  // 多班级横向滚轮滚动支持
+  const classControl = document.getElementById('classControl');
+  if (classControl) {
+    classControl.addEventListener('wheel', (e) => {
+      if (classControl.scrollWidth > classControl.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+        classControl.scrollLeft += e.deltaY;
+      }
+    }, { passive: false });
+  }
 }
 
 // 保存设置
@@ -199,7 +210,10 @@ function switchClass(classId) {
   control.querySelectorAll('.segment-btn').forEach(btn => {
     btn.classList.toggle('active', btn === activeBtn);
   });
-  if (activeBtn) updateGlider(control, activeBtn);
+  if (activeBtn) {
+    updateGlider(control, activeBtn);
+    activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+  }
 
   const origList = getCurrentClassOriginalStudents();
   const cfg = allModifyConfigs[currentClassId] || { add: [], del: [], rename: {} };
@@ -241,8 +255,7 @@ function renderClassControl() {
     control.appendChild(btn);
   });
 
-  const activeBtn = control.querySelector('.segment-btn.active');
-  if (activeBtn) updateGlider(control, activeBtn);
+  updateClassGlider();
 }
 
 // 根据原名单与配置重构可视化列表
@@ -326,6 +339,7 @@ function addStudentItem() {
 // 渲染已修改和已删除状态列表（支持单独点击撤销/恢复）
 function renderDiffSummary() {
   const { del, rename } = computeModifyConfig();
+  const summaryContainer = document.getElementById('diffSummaryContainer');
   const modGroup = document.getElementById('modGroup');
   const delGroup = document.getElementById('delGroup');
   const modList = document.getElementById('modList');
@@ -334,6 +348,10 @@ function renderDiffSummary() {
   const delCount = document.getElementById('delCount');
 
   const renameEntries = Object.entries(rename);
+
+  if (summaryContainer) {
+    summaryContainer.style.display = (renameEntries.length > 0 || del.length > 0) ? 'flex' : 'none';
+  }
 
   // 已修改
   if (renameEntries.length > 0) {

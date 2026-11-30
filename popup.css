@@ -36,7 +36,7 @@
 
 body {
   width: 320px;
-  max-height: 580px;
+  max-height: 600px;
   margin: 0;
   padding: 16px;
   background-color: light-dark(#f7f9fe, #121212);
@@ -48,7 +48,7 @@ body {
 .main-container {
   display: flex;
   flex-direction: column;
-  max-height: 548px;
+  max-height: 568px;
 }
 
 /* 全局文字选中 */
@@ -111,7 +111,7 @@ body {
 
 /* ========== 头部 ========== */
 .header-card {
-  margin-bottom: 14px;
+  margin-bottom: 10px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -149,14 +149,14 @@ h3 {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 14px;
+  padding: 10px 14px;
   background: light-dark(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.06));
   -webkit-backdrop-filter: var(--filter-blur);
   backdrop-filter: var(--filter-blur);
   border: 1px solid light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.12));
   border-radius: var(--border-radius-md);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .setting-label {
@@ -224,10 +224,11 @@ input:checked + .switch-slider::before {
 .segmented-control {
   position: relative;
   display: flex;
+  flex-shrink: 0;
   background: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.08));
   border-radius: var(--border-radius-sm);
   padding: 3px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
   isolation: isolate;
   border: 1px solid light-dark(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.08));
   box-sizing: border-box;
@@ -348,8 +349,9 @@ h4 {
 
 /* ========== 可视化名单列表 (增删改模式) ========== */
 .modify-header-bar {
+  flex-shrink: 0;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .panel-header-left {
@@ -386,16 +388,27 @@ h4 {
   flex-direction: column;
   min-height: 0;
   flex: 1 1 auto;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  margin-bottom: 10px;
+}
+
+#panel-modify.active::-webkit-scrollbar {
+  width: 4px;
+}
+
+#panel-modify.active::-webkit-scrollbar-thumb {
+  background-color: light-dark(rgba(0, 0, 0, 0.15), rgba(255, 255, 255, 0.2));
+  border-radius: 4px;
 }
 
 .student-list-container {
-  flex: 1 1 auto;
-  min-height: 88px;
-  max-height: 175px;
+  flex: 0 0 auto;
+  min-height: 112px;
+  max-height: 152px;
   overflow-y: auto;
-  overscroll-behavior: contain;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   padding-right: 2px;
   display: flex;
   flex-direction: column;
@@ -489,6 +502,7 @@ h4 {
 }
 
 .add-student-box {
+  flex-shrink: 0;
   display: flex;
   gap: 6px;
   align-items: center;
@@ -579,6 +593,7 @@ textarea::-webkit-scrollbar-thumb {
 .btn-save {
   width: 100%;
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -611,7 +626,8 @@ textarea::-webkit-scrollbar-thumb {
 }
 
 .tip-box {
-  margin-top: 10px;
+  flex-shrink: 0;
+  margin-top: 6px;
   font-size: 11px;
   color: var(--word-sub-color);
   text-align: center;
@@ -646,7 +662,7 @@ textarea::-webkit-scrollbar-thumb {
 
 /* ========== 二级页面视图控制 ========== */
 .main-nav {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .page-view {
@@ -660,36 +676,34 @@ textarea::-webkit-scrollbar-thumb {
 
 /* 班级切换滑块 */
 .class-nav {
-  margin-bottom: 10px;
+  flex-shrink: 0;
+  margin-bottom: 8px;
   overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .class-nav::-webkit-scrollbar {
   display: none;
 }
 
+.class-nav .segment-btn {
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding: 6px 10px;
+}
+
 /* 已修改与已删除信息汇总区 */
 .diff-summary-container {
-  flex-shrink: 0;
-  max-height: 76px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin-top: 10px;
+  flex: 0 0 auto;
+  max-height: none;
+  overflow: visible;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   border-top: 1px dashed light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.12));
   padding-top: 8px;
   padding-right: 2px;
-}
-
-.diff-summary-container::-webkit-scrollbar {
-  width: 4px;
-}
-
-.diff-summary-container::-webkit-scrollbar-thumb {
-  background-color: light-dark(rgba(0, 0, 0, 0.15), rgba(255, 255, 255, 0.2));
-  border-radius: 4px;
 }
 
 .diff-group-title {
