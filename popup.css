@@ -144,6 +144,13 @@ h3 {
   text-decoration: underline;
 }
 
+.title-link-sep {
+  font-size: 11px;
+  color: var(--word-sub-color);
+  opacity: 0.6;
+  user-select: none;
+}
+
 /* ========== 功能开关 (Setting Item) ========== */
 .setting-item {
   display: flex;

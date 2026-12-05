@@ -48,6 +48,7 @@
 
 - **17PLUS 手表端（Wear OS）**：[17PLUS-WearOS (GitHub)](https://github.com/SatinAu-Zelynn/17PLUS-WearOS)
 - **缎金账号中心**：[account.satinau.cn](https://account.satinau.cn/)
+- **帮助中心**：[support.satinau.cn/17plus](https://support.satinau.cn/17plus/)
 - **作者主页**：[缎金SatinAuの小站](https://satinau.cn/)
 
 <div align="right">

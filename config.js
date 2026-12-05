@@ -23,6 +23,7 @@
     DEFAULT_AVATAR: 'https://satinau.cn/public/guest.png',
     LOGIN_URL: `${ACCOUNT_ORIGIN}/login.html`,
     ACCOUNT_CENTER_URL: `${ACCOUNT_ORIGIN}/`,
+    SUPPORT_URL: 'https://support.satinau.cn/17plus/',
     API_USERINFO: `${ACCOUNT_ORIGIN}/api/sso/userinfo`,
     // 远程管理名单云端同步接口（供后续 WearOS 远程端与后端联调使用）
     API_REMOTE_STATE: `${ACCOUNT_ORIGIN}/api/17plus/state`,
