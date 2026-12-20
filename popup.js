@@ -66,8 +66,12 @@ function getCurrentClassOriginalStudents() {
   return currentCls ? currentCls.students : [];
 }
 
-// SatinAu iOS 风格 Toast 提示
+// 复用 SatinAu-Components Toast（以个人网站为基准）
 function showToast(msg) {
+  if (typeof window.showToast === 'function' && window.showToast !== showToast) {
+    window.showToast(msg, 1600);
+    return;
+  }
   const toast = document.getElementById('toast');
   if (!toast) return;
   if (toastTimer) clearTimeout(toastTimer);
@@ -88,17 +92,38 @@ function updateGlider(controlEl, activeBtn) {
   }
 }
 
-// 精确校准班级分段控制器的滑块位置
+// 精确校准分段控制器的滑块位置（班级切换已改为下拉选择器）
 function updateClassGlider() {
-  const control = document.getElementById('classControl');
-  if (!control || control.style.display === 'none') return;
-  const activeBtn = control.querySelector('.segment-btn.active');
-  if (activeBtn) {
-    requestAnimationFrame(() => {
-      updateGlider(control, activeBtn);
-    });
-  }
+  document.querySelectorAll('.segmented-control').forEach(control => {
+    const activeBtn = control.querySelector('.segment-btn.active');
+    if (activeBtn) {
+      requestAnimationFrame(() => updateGlider(control, activeBtn));
+    }
+  });
 }
+
+// 监听窗口/字体变化，防止导航与模式切换滑块错位
+(function observeSegmentedGliders() {
+  const bind = () => {
+    document.querySelectorAll('.segmented-control').forEach(control => {
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => {
+          const active = control.querySelector('.segment-btn.active');
+          if (active) requestAnimationFrame(() => updateGlider(control, active));
+        });
+        ro.observe(control);
+      }
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => updateClassGlider());
+    }
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bind, { once: true });
+  } else {
+    bind();
+  }
+})();
 
 // 切换二级主页面 (功能 / 界面 / 账号)
 function setPage(page) {
@@ -233,17 +258,8 @@ function switchClass(classId) {
   if (currentClassId !== null) {
     allModifyConfigs[currentClassId] = computeModifyConfig();
   }
+  if (String(currentClassId) === String(classId)) return;
   currentClassId = classId;
-
-  const control = document.getElementById('classControl');
-  const activeBtn = control.querySelector(`.segment-btn[data-class-id="${classId}"]`);
-  control.querySelectorAll('.segment-btn').forEach(btn => {
-    btn.classList.toggle('active', btn === activeBtn);
-  });
-  if (activeBtn) {
-    updateGlider(control, activeBtn);
-    activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
-  }
 
   const origList = getCurrentClassOriginalStudents();
   const cfg = allModifyConfigs[currentClassId] || { add: [], del: [], rename: {} };
@@ -251,10 +267,12 @@ function switchClass(classId) {
   renderVisualList();
 }
 
-// 渲染班级分段控制器
+// 渲染班级下拉选择器（复用 SatinAu 个人网站字体风格选择组件）
 function renderClassControl() {
   const control = document.getElementById('classControl');
-  if (!control) return;
+  const wrapper = document.getElementById('classSelectWrapper');
+  const optionsEl = document.getElementById('classSelectOptions');
+  if (!control || !wrapper || !optionsEl) return;
 
   if (cachedClasses.length <= 1) {
     control.style.display = 'none';
@@ -264,28 +282,42 @@ function renderClassControl() {
     return;
   }
 
+  if (typeof window.closeActiveCustomSelect === 'function') {
+    window.closeActiveCustomSelect(true);
+  }
+
   control.style.display = 'flex';
-  // 移除旧按钮，保留 glider
-  control.querySelectorAll('.segment-btn').forEach(btn => btn.remove());
+  optionsEl.innerHTML = '';
 
   if (!cachedClasses.some(c => String(c.classId) === String(currentClassId))) {
     currentClassId = cachedClasses[0].classId;
   }
 
   cachedClasses.forEach(cls => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'segment-btn';
-    btn.dataset.classId = cls.classId;
-    btn.textContent = cls.className;
+    const opt = document.createElement('div');
+    opt.className = 'custom-option';
+    opt.setAttribute('role', 'option');
+    opt.dataset.value = String(cls.classId);
+
+    const label = document.createElement('span');
+    label.className = 'option-label';
+    label.textContent = cls.className;
+    opt.appendChild(label);
+
     if (String(cls.classId) === String(currentClassId)) {
-      btn.classList.add('active');
+      opt.classList.add('selected');
     }
-    btn.addEventListener('click', () => switchClass(cls.classId));
-    control.appendChild(btn);
+    optionsEl.appendChild(opt);
   });
 
-  updateClassGlider();
+  if (typeof window.initCustomSelect === 'function') {
+    const freshWrapper = wrapper.cloneNode(true);
+    delete freshWrapper.dataset.customSelectInit;
+    wrapper.replaceWith(freshWrapper);
+    window.initCustomSelect(freshWrapper, null, (selectedId) => {
+      switchClass(selectedId);
+    }, String(currentClassId));
+  }
 }
 
 // 根据原名单与配置重构可视化列表

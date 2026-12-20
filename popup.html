@@ -20,6 +20,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>17PLUS 快速设置</title>
+    <link rel="stylesheet" href="components/css/index.css">
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -85,9 +86,15 @@
 
             <!-- 增删改模式面板 -->
             <div id="panel-modify" class="glass-panel">
-                <!-- 班级分段选择器 -->
-                <div class="segmented-control class-nav" id="classControl" style="display: none;">
-                    <div class="segment-glider"></div>
+                <!-- 班级下拉选择器（复用 SatinAu 个人网站字体风格选择组件） -->
+                <div class="class-select-row" id="classControl" style="display: none;">
+                    <span class="class-select-label">当前班级</span>
+                    <div class="custom-select-wrapper" id="classSelectWrapper">
+                        <button type="button" class="custom-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+                            <span class="selected-value">请选择班级</span>
+                        </button>
+                        <div class="custom-options" id="classSelectOptions" role="listbox"></div>
+                    </div>
                 </div>
 
                 <div class="panel-header modify-header-bar">
@@ -212,6 +219,8 @@
     <!-- SatinAu iOS 风格 Toast -->
     <div id="toast" class="toast"></div>
 
+    <script src="components/js/toast.js"></script>
+    <script src="components/js/select.js"></script>
     <script src="config.js"></script>
     <script src="popup.js"></script>
 </body>

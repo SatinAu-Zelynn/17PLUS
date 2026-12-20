@@ -21,6 +21,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>缎金账号登录回调 - 17PLUS</title>
+  <link rel="stylesheet" href="components/css/index.css">
   <link rel="stylesheet" href="popup.css">
   <style>
     html {
@@ -43,69 +44,11 @@
       overflow: hidden;
     }
 
-    /* 与主站 style.css 完全一致的流光色块 */
-    .color-bg {
-      position: fixed;
-      border-radius: 50%;
-      filter: blur(80px);
-      opacity: 0.32;
-      z-index: -1;
-      transition: none;
-      pointer-events: none;
-    }
-
-    .color-bg-1 {
-      width: 400px; height: 400px;
-      background: #00FFCC;
-      top: 60%; left: 40%;
-      animation: cbColor1Move 20s ease-in-out infinite alternate;
-    }
-    .color-bg-2 {
-      width: 400px; height: 400px;
-      background: #FFE92C;
-      top: 0%; left: 20%;
-      animation: cbColor2Move 20s ease-in-out infinite alternate;
-    }
-    .color-bg-3 {
-      width: 400px; height: 400px;
-      background: #5E447B;
-      top: 60%; left: 20%;
-      animation: cbColor3Move 20s ease-in-out infinite alternate;
-    }
-    .color-bg-4 {
-      width: 400px; height: 400px;
-      background: #FF9999;
-      top: 0%; left: 40%;
-      animation: cbColor4Move 20s ease-in-out infinite alternate;
-    }
-
-    @keyframes cbColor1Move {
-      0% { transform: translate(0, 0); }
-      25% { transform: translate(-63%, 0%); }
-      50% { transform: translate(-63%, -83%); }
-      75% { transform: translate(0%, -83%); }
-      100% { transform: translate(0, 0); }
-    }
-    @keyframes cbColor2Move {
-      0% { transform: translate(0, 0); }
-      25% { transform: translate(63%, 0%); }
-      50% { transform: translate(63%, 83%); }
-      75% { transform: translate(0%, 83%); }
-      100% { transform: translate(0, 0); }
-    }
-    @keyframes cbColor3Move {
-      0% { transform: translate(0, 0); }
-      25% { transform: translate(0%, -83%); }
-      50% { transform: translate(63%, -83%); }
-      75% { transform: translate(63%, 0%); }
-      100% { transform: translate(0, 0); }
-    }
-    @keyframes cbColor4Move {
-      0% { transform: translate(0, 0); }
-      25% { transform: translate(0%, 83%); }
-      50% { transform: translate(-63%, 83%); }
-      75% { transform: translate(-63%, 0%); }
-      100% { transform: translate(0, 0); }
+    /* 流光背景直接复用 components/css/background.css（以主站为基准） */
+    :root {
+      --color-bg-size: 400px;
+      --color-bg-blur: 80px;
+      --color-bg-opacity: 0.32;
     }
 
     .callback-card {

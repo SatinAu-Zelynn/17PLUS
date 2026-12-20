@@ -17,20 +17,17 @@
 @import url('https://font.sec.miui.com/font/css?family=MiSans:300,400,500,600,700:Chinese_Simplify,Latin&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap');
 
+/* 基础设计令牌、字体、选中样式、流光背景、开关与 Toast 复用 components/css/ */
 :root {
-  --primary-color: light-dark(#007aff, #0a84ff);
-  --word-color: light-dark(#111111, #f5f5f5);
   --word-sub-color: light-dark(#666666, #aaaaaa);
-  --filter-blur: blur(24px) saturate(180%);
-  --border-radius-sm: 10px;
-  --border-radius-md: 14px;
-  --border-radius-lg: 18px;
-  --font-sans: "Google Sans Flex", MiSans, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  --custom-cursor: pointer;
+  --color-bg-size: 180px;
+  --color-bg-blur: 50px;
+  --color-bg-opacity: 0.35;
 }
 
 * {
   box-sizing: border-box;
-  font-family: var(--font-sans);
   user-select: none;
 }
 
@@ -49,64 +46,6 @@ body {
   display: flex;
   flex-direction: column;
   max-height: 568px;
-}
-
-/* 全局文字选中 */
-::selection {
-  background: var(--primary-color);
-  color: #ffffff;
-}
-
-/* ========== 流光背景 ========== */
-.color-bg {
-  position: fixed;
-  border-radius: 50%;
-  filter: blur(50px);
-  opacity: 0.35;
-  z-index: -1;
-  pointer-events: none;
-}
-
-.color-bg-1 {
-  width: 180px; height: 180px;
-  background: #00FFCC;
-  top: 60%; left: 30%;
-  animation: color1Move 15s ease-in-out infinite alternate;
-}
-.color-bg-2 {
-  width: 180px; height: 180px;
-  background: #FFE92C;
-  top: 0%; left: 10%;
-  animation: color2Move 15s ease-in-out infinite alternate;
-}
-.color-bg-3 {
-  width: 180px; height: 180px;
-  background: #5E447B;
-  top: 50%; left: 10%;
-  animation: color3Move 15s ease-in-out infinite alternate;
-}
-.color-bg-4 {
-  width: 180px; height: 180px;
-  background: #FF9999;
-  top: 0%; left: 40%;
-  animation: color4Move 15s ease-in-out infinite alternate;
-}
-
-@keyframes color1Move {
-  0% { transform: translate(0, 0); }
-  100% { transform: translate(-40%, -40%); }
-}
-@keyframes color2Move {
-  0% { transform: translate(0, 0); }
-  100% { transform: translate(40%, 40%); }
-}
-@keyframes color3Move {
-  0% { transform: translate(0, 0); }
-  100% { transform: translate(30%, -40%); }
-}
-@keyframes color4Move {
-  0% { transform: translate(0, 0); }
-  100% { transform: translate(-30%, 40%); }
 }
 
 /* ========== 头部 ========== */
@@ -151,24 +90,14 @@ h3 {
   user-select: none;
 }
 
-/* ========== 功能开关 (Setting Item) ========== */
+/* 设置卡片 / 开关 / 分段控制器基础样式复用 components/css/，此处仅保留 320px 弹窗紧凑布局覆盖 */
 .setting-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   padding: 10px 14px;
-  background: light-dark(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.06));
-  -webkit-backdrop-filter: var(--filter-blur);
-  backdrop-filter: var(--filter-blur);
-  border: 1px solid light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.12));
   border-radius: var(--border-radius-md);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
-  margin-bottom: 10px;
+  margin: 0 0 10px 0;
 }
 
 .setting-label {
-  display: flex;
-  flex-direction: column;
   gap: 2px;
 }
 
@@ -182,102 +111,30 @@ h3 {
   color: var(--word-sub-color);
 }
 
-/* iOS 风格 Toggle 开关 */
-.toggle-switch {
-  position: relative;
-  display: inline-block;
-  width: 44px;
-  height: 24px;
-  flex-shrink: 0;
-}
-
-.toggle-switch input {
-  opacity: 0;
-  width: 0;
-  height: 0;
-}
-
-.switch-slider {
-  position: absolute;
-  cursor: pointer;
-  inset: 0;
-  background-color: light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.2));
-  border-radius: 999px;
-  transition: background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.switch-slider::before {
-  position: absolute;
-  content: "";
-  height: 20px;
-  width: 20px;
-  left: 2px;
-  bottom: 2px;
-  background-color: #ffffff;
-  border-radius: 50%;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-input:checked + .switch-slider {
-  background-color: var(--primary-color);
-}
-
-input:checked + .switch-slider::before {
-  transform: translateX(20px);
-}
-
-/* ========== 分段控制器 (Segmented Control) ========== */
 .segmented-control {
-  position: relative;
   display: flex;
   flex-shrink: 0;
-  background: light-dark(rgba(0, 0, 0, 0.06), rgba(255, 255, 255, 0.08));
-  border-radius: var(--border-radius-sm);
-  padding: 3px;
   margin-bottom: 10px;
-  isolation: isolate;
-  border: 1px solid light-dark(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.08));
-  box-sizing: border-box;
+  padding: 3px;
+  border-radius: var(--border-radius-sm);
+  overflow: hidden;
 }
 
-.segment-glider {
-  position: absolute;
+.segmented-control .segment-glider {
   top: 3px;
   bottom: 3px;
-  left: 0; /* 基准位置归零，由 JS 精准平移至按钮 offsetLeft */
-  width: 0;
-  background: light-dark(#ffffff, rgba(255, 255, 255, 0.22));
   border-radius: 7px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  z-index: 1;
-  pointer-events: none;
-  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), width 0.25s ease;
 }
 
 .segment-btn {
-  flex: 1;
-  position: relative;
-  z-index: 2;
-  border: none;
-  background: transparent;
-  color: var(--word-color);
-  font-weight: 500;
   font-size: 12px;
   padding: 6px 0;
-  text-align: center;
-  cursor: pointer;
-  border-radius: 7px;
-  transition: opacity 0.2s ease, font-weight 0.2s ease;
+  min-width: 0;
 }
 
 .segment-btn:not(.active) {
   opacity: 0.65;
-}
-
-.segment-btn.active {
-  font-weight: 600;
-  opacity: 1;
 }
 
 /* ========== 面板主体 ========== */
@@ -405,8 +262,13 @@ h4 {
   width: 4px;
 }
 
-#panel-modify.active::-webkit-scrollbar-thumb {
-  background-color: light-dark(rgba(0, 0, 0, 0.15), rgba(255, 255, 255, 0.2));
+#panel-modify.active::-webkit-scrollbar-thumb,
+#panel-modify.active::-webkit-scrollbar-thumb:hover,
+#panel-modify.active::-webkit-scrollbar-thumb:active {
+  background-color: light-dark(rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.24));
+  background-image: none;
+  border: none;
+  background-clip: border-box;
   border-radius: 4px;
 }
 
@@ -426,8 +288,13 @@ h4 {
   width: 4px;
 }
 
-.student-list-container::-webkit-scrollbar-thumb {
-  background-color: light-dark(rgba(0, 0, 0, 0.15), rgba(255, 255, 255, 0.2));
+.student-list-container::-webkit-scrollbar-thumb,
+.student-list-container::-webkit-scrollbar-thumb:hover,
+.student-list-container::-webkit-scrollbar-thumb:active {
+  background-color: light-dark(rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.24));
+  background-image: none;
+  border: none;
+  background-clip: border-box;
   border-radius: 4px;
 }
 
@@ -591,8 +458,13 @@ textarea:focus {
 textarea::-webkit-scrollbar {
   width: 4px;
 }
-textarea::-webkit-scrollbar-thumb {
+textarea::-webkit-scrollbar-thumb,
+textarea::-webkit-scrollbar-thumb:hover,
+textarea::-webkit-scrollbar-thumb:active {
   background-color: var(--primary-color);
+  background-image: none;
+  border: none;
+  background-clip: border-box;
   border-radius: 4px;
 }
 
@@ -639,31 +511,11 @@ textarea::-webkit-scrollbar-thumb {
   text-align: center;
 }
 
-/* ========== iOS 风格 Toast ========== */
+/* iOS 风格 Toast 复用 components/css/toast.css，此处仅调整弹窗底部安全距离 */
 .toast {
-  position: fixed;
   bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%) translateY(20px) scale(0.9);
-  padding: 8px 16px;
-  border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
-  background: light-dark(rgba(255, 255, 255, 0.75), rgba(30, 30, 30, 0.8));
-  color: var(--word-color);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid light-dark(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.15));
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 9999;
-  transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.22, 1.4, 0.36, 1);
-}
-
-.toast.show {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0) scale(1);
+  padding: 8px 16px;
 }
 
 /* ========== 二级页面视图控制 ========== */
@@ -680,22 +532,51 @@ textarea::-webkit-scrollbar-thumb {
   animation: blurFadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* 班级切换滑块 */
-.class-nav {
+/* 班级下拉选择行（复用 SatinAu 个人网站字体风格下拉选择器） */
+.class-select-row {
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 8px;
-  overflow-x: auto;
-  overflow-y: hidden;
+  padding: 4px 8px;
+  background: light-dark(rgba(0, 0, 0, 0.035), rgba(255, 255, 255, 0.05));
+  border-radius: var(--border-radius-sm);
 }
 
-.class-nav::-webkit-scrollbar {
-  display: none;
+.class-select-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--word-sub-color);
+  flex-shrink: 0;
 }
 
-.class-nav .segment-btn {
-  flex: 1 0 auto;
-  white-space: nowrap;
-  padding: 6px 10px;
+.class-select-row .custom-select-trigger {
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 8px;
+  margin-right: -4px;
+  color: var(--word-color);
+}
+
+.custom-options.is-portal::-webkit-scrollbar {
+  width: 4px;
+}
+
+.custom-options.is-portal::-webkit-scrollbar-thumb,
+.custom-options.is-portal::-webkit-scrollbar-thumb:hover,
+.custom-options.is-portal::-webkit-scrollbar-thumb:active {
+  background-color: light-dark(rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.24));
+  background-image: none;
+  border: none;
+  background-clip: border-box;
+  border-radius: 4px;
+}
+
+.custom-options.is-portal .custom-option {
+  padding: 9px 12px;
+  font-size: 13px;
 }
 
 /* 已修改与已删除信息汇总区 */
