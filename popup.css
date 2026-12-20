@@ -511,11 +511,12 @@ textarea::-webkit-scrollbar-thumb:active {
   text-align: center;
 }
 
-/* iOS 风格 Toast 复用 components/css/toast.css，此处仅调整弹窗底部安全距离 */
+/* iOS 风格 Toast 完全复用 components/css/toast.css（仅因弹窗无底栏调整 bottom，并略微缩小字号） */
 .toast {
   bottom: 24px;
-  font-size: 12px;
-  padding: 8px 16px;
+  font-size: 13px;
+  max-width: calc(100vw - 24px);
+  text-align: center;
 }
 
 /* ========== 二级页面视图控制 ========== */

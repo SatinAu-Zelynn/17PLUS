@@ -66,22 +66,7 @@ function getCurrentClassOriginalStudents() {
   return currentCls ? currentCls.students : [];
 }
 
-// 复用 SatinAu-Components Toast（以个人网站为基准）
-function showToast(msg) {
-  if (typeof window.showToast === 'function' && window.showToast !== showToast) {
-    window.showToast(msg, 1600);
-    return;
-  }
-  const toast = document.getElementById('toast');
-  if (!toast) return;
-  if (toastTimer) clearTimeout(toastTimer);
-  toast.textContent = msg;
-  toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show');
-    toastTimer = null;
-  }, 1600);
-}
+// Toast 直接复用 components/js/toast.js 提供的全局 showToast（勿在此重复声明同名函数覆盖 window.showToast）
 
 // 精确更新指定分段控制器的滑块位置
 function updateGlider(controlEl, activeBtn) {
